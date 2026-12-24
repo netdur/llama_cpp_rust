@@ -133,7 +133,7 @@ dependencies = [
 
 [[package]]
 name = "llama-cpp"
-version = "0.1.0"
+version = "1.2.0"
 dependencies = [
  "llama-cpp-ffi",
  "serde_json",
@@ -141,7 +141,7 @@ dependencies = [
 
 [[package]]
 name = "llama-cpp-ffi"
-version = "0.1.0"
+version = "1.2.0"
 dependencies = [
  "bindgen",
  "cc",

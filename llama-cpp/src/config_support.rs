@@ -165,4 +165,42 @@ mod tests {
             ]
         );
     }
+
+    #[test]
+    fn links_ffi_symbols() {
+        assert!(super::fit_required_tensor_split_len() > 0);
+        assert!(super::fit_required_tensor_buft_overrides_len() > 0);
+
+        let status = unsafe {
+            crate::llama_params_fit(
+                std::ptr::null(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                0,
+                2 as _,
+            )
+        };
+        assert_eq!(status, 2);
+
+        let rendered = crate::apply_chat_template_with_kwargs(
+            std::ptr::null(),
+            Some("chatml"),
+            &[crate::ChatMessage {
+                role: "user",
+                content: "hello",
+            }],
+            &crate::ChatTemplateOptions::default(),
+        )
+        .expect("chatml template should render");
+        assert!(rendered.contains("hello"));
+
+        #[cfg(feature = "mtmd")]
+        {
+            let marker = unsafe { std::ffi::CStr::from_ptr(crate::mtmd_default_marker()) };
+            assert!(!marker.to_bytes().is_empty());
+        }
+    }
 }

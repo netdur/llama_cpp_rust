@@ -169,8 +169,11 @@ fn main() {
     cfg.define("LLAMA_BUILD_TESTS", "OFF");
     cfg.define("LLAMA_BUILD_EXAMPLES", "OFF");
     cfg.define("LLAMA_BUILD_SERVER", "OFF");
+    cfg.define("LLAMA_BUILD_APP", "OFF");
+    cfg.define("LLAMA_BUILD_TOOLS", "OFF");
+    cfg.define("LLAMA_OPENSSL", "OFF");
 
-    cfg.define("LLAMA_BUILD_TOOLS", if want_mtmd { "ON" } else { "OFF" });
+    cfg.define("LLAMA_BUILD_MTMD", if want_mtmd { "ON" } else { "OFF" });
 
     cfg.define("GGML_METAL", "OFF");
     cfg.define("GGML_CUDA", "OFF");
@@ -207,6 +210,8 @@ fn main() {
     add_link_search_if_exists(&dst.join("build").join("src"));
     add_link_search_if_exists(&dst.join("build").join("common"));
     add_link_search_if_exists(&dst.join("build").join("vendor").join("cpp-httplib"));
+    add_link_search_if_exists(&dst.join("build").join("vendor").join("hash"));
+    add_link_search_if_exists(&dst.join("build").join("vendor").join("wuffs"));
 
     let libdir = find_first_existing_libdir(&dst).unwrap_or_else(|| {
         panic!(
@@ -217,6 +222,18 @@ fn main() {
 
     let libs = list_static_lib_names(&libdir);
     let has = |name: &str| libs.iter().any(|x| x == name);
+
+    let has_llama_common =
+        has("llama-common") || dst.join("build/common/libllama-common.a").is_file();
+    if has_llama_common {
+        println!("cargo:rustc-link-lib=static=llama-common");
+    }
+
+    let has_llama_common_base =
+        has("llama-common-base") || dst.join("build/common/libllama-common-base.a").is_file();
+    if has_llama_common_base {
+        println!("cargo:rustc-link-lib=static=llama-common-base");
+    }
 
     let has_common = has("common") || dst.join("build/common/libcommon.a").is_file();
     if has_common {
@@ -229,6 +246,22 @@ fn main() {
         println!("cargo:rustc-link-lib=static=cpp-httplib");
     }
 
+    if want_mtmd && has("mtmd") {
+        println!("cargo:rustc-link-lib=static=mtmd");
+    }
+
+    let has_vendor_hash =
+        has("vendor-hash") || dst.join("build/vendor/hash/libvendor-hash.a").is_file();
+    if has_vendor_hash {
+        println!("cargo:rustc-link-lib=static=vendor-hash");
+    }
+
+    let has_vendor_wuffs =
+        has("vendor-wuffs") || dst.join("build/vendor/wuffs/libvendor-wuffs.a").is_file();
+    if has_vendor_wuffs {
+        println!("cargo:rustc-link-lib=static=vendor-wuffs");
+    }
+
     if has("llama") {
         println!("cargo:rustc-link-lib=static=llama");
     } else {
@@ -237,10 +270,6 @@ fn main() {
             libdir.display(),
             libs
         );
-    }
-
-    if want_mtmd && has("mtmd") {
-        println!("cargo:rustc-link-lib=static=mtmd");
     }
 
     for lib in libs {

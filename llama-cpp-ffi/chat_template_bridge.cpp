@@ -1,6 +1,7 @@
 #include "chat_template_bridge.h"
 
 #include "vendor/llama.cpp/common/chat.h"
+#include "vendor/llama.cpp/common/fit.h"
 
 #include <algorithm>
 #include <cstring>
@@ -59,7 +60,7 @@ int32_t llama_chat_apply_template_with_kwargs(
         }
 
         const auto params = common_chat_templates_apply(templates.get(), inputs);
-        const std::string & prompt = params.prompt;
+        const std::string prompt = params.prompt.str();
         const int32_t needed = static_cast<int32_t>(prompt.size());
 
         if (buf == nullptr || length <= 0) {
@@ -77,5 +78,35 @@ int32_t llama_chat_apply_template_with_kwargs(
         return needed;
     } catch (...) {
         return -1;
+    }
+}
+
+int32_t llama_params_fit(
+    const char * path_model,
+    struct llama_model_params * mparams,
+    struct llama_context_params * cparams,
+    float * tensor_split,
+    struct llama_model_tensor_buft_override * tensor_buft_overrides,
+    size_t * margins,
+    uint32_t n_ctx_min,
+    enum ggml_log_level log_level) {
+    if (path_model == nullptr) {
+        return static_cast<int32_t>(COMMON_PARAMS_FIT_STATUS_ERROR);
+    }
+    try {
+        std::vector<std::string> paths_model{ std::string(path_model) };
+        const auto status = common_fit_params(
+            paths_model,
+            mparams,
+            cparams,
+            tensor_split,
+            tensor_buft_overrides,
+            margins,
+            n_ctx_min,
+            nullptr,
+            log_level);
+        return static_cast<int32_t>(status);
+    } catch (...) {
+        return static_cast<int32_t>(COMMON_PARAMS_FIT_STATUS_ERROR);
     }
 }
