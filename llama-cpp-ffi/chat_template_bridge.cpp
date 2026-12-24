@@ -81,6 +81,57 @@ int32_t llama_chat_apply_template_with_kwargs(
     }
 }
 
+int32_t llama_chat_detect_thinking_markers(
+    const struct llama_model * model,
+    const char * tmpl_override,
+    bool * supports_thinking,
+    char * start_tag_buf,
+    int32_t start_tag_len,
+    char * end_tag_buf,
+    int32_t end_tag_len) {
+    try {
+        const std::string tmpl = tmpl_override ? tmpl_override : "";
+        auto templates = common_chat_templates_init(model, tmpl);
+        if (!templates) {
+            return -1;
+        }
+
+        common_chat_templates_inputs inputs;
+        inputs.add_generation_prompt = true;
+        inputs.use_jinja = true;
+        inputs.enable_thinking = true;
+        common_chat_msg msg;
+        msg.role = "user";
+        msg.content = "hi";
+        inputs.messages.push_back(std::move(msg));
+
+        const auto params = common_chat_templates_apply(templates.get(), inputs);
+
+        if (supports_thinking != nullptr) {
+            *supports_thinking = params.supports_thinking;
+        }
+
+        auto copy_tag = [](const std::string & src, char * dst, int32_t dst_len) {
+            if (dst == nullptr || dst_len <= 0) {
+                return;
+            }
+            const int32_t n_copy = std::min<int32_t>(static_cast<int32_t>(src.size()), dst_len - 1);
+            if (n_copy > 0) {
+                std::memcpy(dst, src.data(), static_cast<size_t>(n_copy));
+            }
+            dst[n_copy] = '\0';
+        };
+
+        copy_tag(params.thinking_start_tag, start_tag_buf, start_tag_len);
+        const std::string end_tag = params.thinking_end_tags.empty() ? "" : params.thinking_end_tags.front();
+        copy_tag(end_tag, end_tag_buf, end_tag_len);
+
+        return 0;
+    } catch (...) {
+        return -1;
+    }
+}
+
 int32_t llama_params_fit(
     const char * path_model,
     struct llama_model_params * mparams,

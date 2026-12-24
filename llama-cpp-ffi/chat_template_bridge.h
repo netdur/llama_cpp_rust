@@ -17,6 +17,15 @@ int32_t llama_chat_apply_template_with_kwargs(
     char * buf,
     int32_t length);
 
+int32_t llama_chat_detect_thinking_markers(
+    const struct llama_model * model,
+    const char * tmpl_override,
+    bool * supports_thinking,
+    char * start_tag_buf,
+    int32_t start_tag_len,
+    char * end_tag_buf,
+    int32_t end_tag_len);
+
 int32_t llama_params_fit(
     const char * path_model,
     struct llama_model_params * mparams,
